@@ -55,6 +55,44 @@ test('deposits show exact amounts and routing keys for memo, M and W payments', 
   }
 });
 
+test('a deposit opens its timeline and evidence, and Escape closes it', async ({ page }) => {
+  await login(page);
+  await page.goto('/deposits');
+  await page.getByRole('link', { name: '1.0000001' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: '1.0000001' })).toBeFocused();
+  await expect(page.getByText('Attributed to Alice Mora')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View on Stellar Expert' })).toHaveAttribute(
+    'href',
+    /\/testnet\/tx\/[0-9a-f]{64}$/,
+  );
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/deposits$/);
+});
+
+test('a reconciliation run shows both sides, differences first', async ({ page }) => {
+  await login(page);
+  await page.goto('/reconciliation');
+  await page.locator('tbody a').first().click();
+  const results = page.getByRole('list', { name: 'Results' }).getByRole('listitem');
+  await expect(results).toHaveCount(7);
+  await expect(results.first()).toContainText('amount mismatch');
+  await expect(results.first()).toContainText('1.9');
+  await expect(results.last()).toContainText('matched');
+});
+
+test('with reduced motion the overview is complete at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await login(page);
+  const ends = await page.evaluate(() =>
+    document
+      .getAnimations()
+
+      .map((a) => Number(a.effect?.getComputedTiming().endTime)),
+  );
+  expect(ends.length).toBeGreaterThan(6); // guards against checking an empty page
+  expect(Math.max(...ends)).toBeLessThan(1);
+});
+
 test('an operator resolves the unattributed deposit from its case', async ({ page }) => {
   await login(page);
   await page.goto('/cases?status=open');
