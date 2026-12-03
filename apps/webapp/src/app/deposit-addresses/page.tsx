@@ -10,10 +10,12 @@ import {
   type ReceivingAccount,
   api,
 } from '@/services/api';
+import { getTranslations } from '@/services/locale';
 
 export const dynamic = 'force-dynamic';
 
 export default async function DepositAddresses() {
+  const { t } = await getTranslations();
   const [addresses, customers, accounts] = await Promise.all([
     api<List<DepositAddress>>('/v1/deposit-addresses?limit=100'),
     api<List<Customer>>('/v1/customers?limit=100'),
@@ -24,22 +26,29 @@ export default async function DepositAddresses() {
   return (
     <>
       <PageHeader
-        title="Deposit addresses"
-        description="One shared account, one address per customer: W for smart accounts, M for classic accounts. They hold no balance of their own; funds settle in the shared account."
+        title={t('Deposit addresses')}
+        description={t(
+          'One shared account, one address per customer: W for smart accounts, M for classic accounts. They hold no balance of their own; funds settle in the shared account.',
+        )}
       />
       {customers.data.length > 0 && accounts.data.length > 0 && (
         <IssueAddressForm
           customers={customers.data.map((c) => ({ id: c.id, label: c.name ?? c.external_ref }))}
           accounts={accounts.data.map((a) => ({
             id: a.id,
-            label: `${labels.get(a.id)} (${a.address.startsWith('C') ? 'W' : 'M'} address)`,
+            label: t('{account} ({kind} address)', {
+              account: labels.get(a.id) ?? '',
+              kind: a.address.startsWith('C') ? 'W' : 'M',
+            }),
           }))}
         />
       )}
       {addresses.data.length === 0 ? (
         <EmptyState
-          title="No deposit addresses yet"
-          description="Register a receiving account in Settings, create a customer, then issue an address."
+          title={t('No deposit addresses yet')}
+          description={t(
+            'Register a receiving account in Settings, create a customer, then issue an address.',
+          )}
         />
       ) : (
         <Table caption="Deposit addresses" head={['Customer', 'Account', 'Address', 'Routing ID']}>

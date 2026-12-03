@@ -1,9 +1,11 @@
 import { EmptyState } from '@/components/ui/EmptyState';
-export default function NotFound() {
+import { getTranslations } from '@/services/locale';
+export default async function NotFound() {
+  const { t } = await getTranslations();
   return (
     <EmptyState
-      title="Not found"
-      description="This item does not exist or belongs to another organization."
+      title={t('Not found')}
+      description={t('This item does not exist or belongs to another organization.')}
     />
   );
 }

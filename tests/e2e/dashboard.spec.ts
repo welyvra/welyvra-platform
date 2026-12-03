@@ -119,3 +119,27 @@ test('keyboard users can skip to the main content', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
 });
+
+test('the header switches the language, keeps the page and remembers the choice', async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto('/deposits?status=attributed');
+  await page.getByRole('button', { name: 'Español' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Depósitos' })).toBeVisible();
+  await expect(page).toHaveURL(/\/deposits\?status=attributed$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  // Next.js may still hold the previous render in a hidden streaming buffer.
+  const rows = page.locator('tbody:visible');
+  await expect(rows).toContainText('atribuido');
+  await expect(rows).toContainText('1.0000001');
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Ejecutar conciliación' }).click();
+  await expect(page.getByRole('status')).toHaveText('Conciliación completada');
+
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+});

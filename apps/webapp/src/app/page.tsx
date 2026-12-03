@@ -5,10 +5,12 @@ import { Badge, statusVariant } from '@/components/ui/Badge';
 import { Card, CardTitle, Stat } from '@/components/ui/Card';
 import { type Case, type Deposit, type List, type Run, type SyncStatus, api } from '@/services/api';
 import { CASE_LABELS, formatDate } from '@/lib/format';
+import { getTranslations } from '@/services/locale';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Overview() {
+  const { t, tv } = await getTranslations();
   const [deposits, unattributed, cases, runs, sync] = await Promise.all([
     api<List<Deposit>>('/v1/deposits?limit=100'),
     api<List<Deposit>>('/v1/deposits?status=unattributed&limit=100'),
@@ -20,25 +22,31 @@ export default async function Overview() {
   return (
     <>
       <PageHeader
-        title="Overview"
-        description="Where deposits, records and exceptions stand right now."
+        title={t('Overview')}
+        description={t('Where deposits, records and exceptions stand right now.')}
         action={<RunReconciliationButton />}
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Recent deposits" value={deposits.data.length} hint="last 100" />
-        <Stat label="Unattributed" value={unattributed.data.length} hint="need a customer" />
-        <Stat label="Open cases" value={cases.data.length} />
+        <Stat label={t('Recent deposits')} value={deposits.data.length} hint={t('last 100')} />
         <Stat
-          label="Last reconciliation"
-          value={lastRun ? `${lastRun.summary.matched ?? 0} matched` : 'never'}
+          label={t('Unattributed')}
+          value={unattributed.data.length}
+          hint={t('need a customer')}
+        />
+        <Stat label={t('Open cases')} value={cases.data.length} />
+        <Stat
+          label={t('Last reconciliation')}
+          value={
+            lastRun ? t('{count} matched', { count: lastRun.summary.matched ?? 0 }) : t('never')
+          }
           hint={lastRun ? formatDate(lastRun.created_at) : undefined}
         />
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Card>
-          <CardTitle>Ingestion</CardTitle>
+          <CardTitle>{t('Ingestion')}</CardTitle>
           {sync.data.length === 0 ? (
-            <p className="mt-3 text-sm text-muted">The ingestion worker has not run yet.</p>
+            <p className="mt-3 text-sm text-muted">{t('The ingestion worker has not run yet.')}</p>
           ) : (
             <ul className="mt-3 space-y-2">
               {sync.data.map((s) => (
@@ -47,11 +55,11 @@ export default async function Overview() {
                   className="flex items-center justify-between gap-3 text-sm"
                 >
                   <span>
-                    {s.network} · {s.source} · ledger{' '}
+                    {s.network} · {s.source} · {t('ledger')}{' '}
                     <span className="font-mono">{s.last_ledger}</span>
                   </span>
                   <Badge variant={statusVariant(s.status)}>
-                    {s.status === 'ok' ? 'in sync' : 'gap detected'}
+                    {t(s.status === 'ok' ? 'in sync' : 'gap detected')}
                   </Badge>
                 </li>
               ))}
@@ -59,9 +67,9 @@ export default async function Overview() {
           )}
         </Card>
         <Card>
-          <CardTitle>Open cases</CardTitle>
+          <CardTitle>{t('Open cases')}</CardTitle>
           {cases.data.length === 0 ? (
-            <p className="mt-3 text-sm text-muted">No open cases.</p>
+            <p className="mt-3 text-sm text-muted">{t('No open cases.')}</p>
           ) : (
             <ul className="mt-3 space-y-2">
               {cases.data.slice(0, 5).map((c) => (
@@ -70,8 +78,8 @@ export default async function Overview() {
                     href={`/cases/${c.id}`}
                     className="flex items-center justify-between gap-3 text-sm hover:text-iris"
                   >
-                    {CASE_LABELS[c.kind] ?? c.kind}
-                    <Badge variant={statusVariant(c.status)}>{c.status}</Badge>
+                    {tv(CASE_LABELS[c.kind] ?? c.kind)}
+                    <Badge variant={statusVariant(c.status)}>{tv(c.status)}</Badge>
                   </Link>
                 </li>
               ))}

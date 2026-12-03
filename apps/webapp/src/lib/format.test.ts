@@ -45,4 +45,14 @@ describe('humanizeDetail', () => {
     expect(humanizeDetail('on-chain 20000000, internal 19000000')).toBe('on-chain 2, internal 1.9');
     expect(humanizeDetail('no routing key')).toBe('no routing key');
   });
+  it('translates known details and keeps the amounts', () => {
+    expect(humanizeDetail('on-chain 20000000, internal 19000000', 'es')).toBe(
+      'on-chain 2, interno 1.9',
+    );
+    expect(humanizeDetail('no routing key', 'es')).toBe('sin clave de enrutamiento');
+    expect(humanizeDetail('unknown routing key id:77', 'es')).toBe(
+      'clave de enrutamiento desconocida id:77',
+    );
+    expect(humanizeDetail('something new', 'es')).toBe('something new');
+  });
 });

@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { LOCALE_COOKIE, type MessageKey, isLocale } from '@/lib/i18n';
 import { API_KEY_COOKIE, ApiError, api } from '@/services/api';
 
 export async function login(formData: FormData) {
@@ -22,9 +23,27 @@ export async function logout() {
   redirect('/login');
 }
 
-export type ActionState = { error?: string; ok?: string };
+export async function setLocale(formData: FormData) {
+  const locale = formData.get('locale');
+  if (!isLocale(locale)) return;
+  (await cookies()).set(LOCALE_COOKIE, locale, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 60 * 60 * 24 * 365,
+  });
+  revalidatePath('/', 'layout');
+}
 
-async function run(fn: () => Promise<unknown>, ok: string, paths: string[]): Promise<ActionState> {
+/** `ok` is translated where it is shown; `error` may be an API message, shown as is when unknown. */
+export type ActionState = { error?: string; ok?: MessageKey };
+
+async function run(
+  fn: () => Promise<unknown>,
+  ok: MessageKey,
+  paths: string[],
+): Promise<ActionState> {
   try {
     await fn();
   } catch (e) {

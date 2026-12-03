@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Mono, Table, Td } from '@/components/ui/Table';
 import { type Customer, type Deposit, type List, api } from '@/services/api';
 import { displayAmount, formatDate, shortAddress } from '@/lib/format';
+import { getTranslations } from '@/services/locale';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +13,7 @@ export default async function Deposits({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  const { t, tv } = await getTranslations();
   const { status } = await searchParams;
   const filter = status === 'attributed' || status === 'unattributed' ? `&status=${status}` : '';
   const [deposits, customers] = await Promise.all([
@@ -22,29 +24,33 @@ export default async function Deposits({
   return (
     <>
       <PageHeader
-        title="Deposits"
-        description="Every deposit to your receiving accounts, newest first."
+        title={t('Deposits')}
+        description={t('Every deposit to your receiving accounts, newest first.')}
       />
-      <nav aria-label="Filter" className="mb-4 flex gap-2 text-sm">
-        {[
-          ['All', ''],
-          ['Attributed', 'attributed'],
-          ['Unattributed', 'unattributed'],
-        ].map(([label, value]) => (
+      <nav aria-label={t('Filter')} className="mb-4 flex gap-2 text-sm">
+        {(
+          [
+            ['All', ''],
+            ['Attributed', 'attributed'],
+            ['Unattributed', 'unattributed'],
+          ] as const
+        ).map(([label, value]) => (
           <a
             key={label}
             href={value ? `/deposits?status=${value}` : '/deposits'}
             aria-current={(status ?? '') === value ? 'page' : undefined}
             className="rounded-full border border-slate-2 px-3 py-1 text-muted aria-[current=page]:border-iris aria-[current=page]:text-white"
           >
-            {label}
+            {t(label)}
           </a>
         ))}
       </nav>
       {deposits.data.length === 0 ? (
         <EmptyState
-          title="No deposits yet"
-          description="Deposits appear here once the ingestion worker sees payments to a registered receiving account."
+          title={t('No deposits yet')}
+          description={t(
+            'Deposits appear here once the ingestion worker sees payments to a registered receiving account.',
+          )}
         />
       ) : (
         <Table
@@ -54,7 +60,7 @@ export default async function Deposits({
           {deposits.data.map((d) => (
             <tr key={d.id}>
               <Td>
-                <Badge variant={statusVariant(d.status)}>{d.status}</Badge>
+                <Badge variant={statusVariant(d.status)}>{tv(d.status)}</Badge>
               </Td>
               <Td>
                 {d.customer_id ? (
@@ -67,7 +73,7 @@ export default async function Deposits({
                 {d.routing_kind ? (
                   <Mono>{`${d.routing_kind}:${d.routing_value}`}</Mono>
                 ) : (
-                  <span className="text-muted">none</span>
+                  <span className="text-muted">{t('none')}</span>
                 )}
               </Td>
               <Td className="text-right font-mono tabular-nums">{displayAmount(d.amount)}</Td>

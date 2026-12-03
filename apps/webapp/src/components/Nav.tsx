@@ -10,6 +10,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
+import { getTranslations } from '@/services/locale';
 
 const items = [
   { href: '/', label: 'Overview', icon: LayoutDashboard },
@@ -20,11 +21,12 @@ const items = [
   { href: '/cases', label: 'Cases', icon: FileWarning },
   { href: '/audit', label: 'Audit log', icon: BookOpen },
   { href: '/settings', label: 'Settings', icon: Settings },
-];
+] as const;
 
-export function Nav() {
+export async function Nav() {
+  const { t } = await getTranslations();
   return (
-    <nav aria-label="Main" className="flex gap-1 overflow-x-auto md:flex-col">
+    <nav aria-label={t('Main')} className="flex gap-1 overflow-x-auto md:flex-col">
       {items.map(({ href, label, icon: Icon }) => (
         <Link
           key={href}
@@ -32,7 +34,7 @@ export function Nav() {
           className="flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm text-muted hover:bg-slate hover:text-white"
         >
           <Icon className="h-4 w-4" aria-hidden="true" />
-          {label}
+          {t(label)}
         </Link>
       ))}
     </nav>

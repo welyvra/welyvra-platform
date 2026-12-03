@@ -6,6 +6,7 @@ import { Card, CardTitle } from '@/components/ui/Card';
 import { Mono } from '@/components/ui/Table';
 import { ApiError, type Case, type Customer, type Deposit, type List, api } from '@/services/api';
 import { CASE_LABELS, displayAmount, formatDate, humanizeDetail, shortAddress } from '@/lib/format';
+import { getTranslations } from '@/services/locale';
 
 export const dynamic = 'force-dynamic';
 type Detail = Case & {
@@ -31,6 +32,7 @@ export default async function CaseDetail({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ updated?: string }>;
 }) {
+  const { locale, t, tv } = await getTranslations();
   const { id } = await params;
   const { updated } = await searchParams;
   const c = await api<Detail>(`/v1/cases/${encodeURIComponent(id)}`).catch((e) => {
@@ -48,9 +50,9 @@ export default async function CaseDetail({
   return (
     <>
       <PageHeader
-        title={CASE_LABELS[c.kind] ?? c.kind}
-        description={`Opened ${formatDate(c.created_at)}`}
-        action={<Badge variant={statusVariant(c.status)}>{c.status}</Badge>}
+        title={tv(CASE_LABELS[c.kind] ?? c.kind)}
+        description={t('Opened {date}', { date: formatDate(c.created_at) })}
+        action={<Badge variant={statusVariant(c.status)}>{tv(c.status)}</Badge>}
       />
       {updated && (
         <p
@@ -58,27 +60,27 @@ export default async function CaseDetail({
           className="mb-4 rounded-lg border border-mint/30 bg-mint/10 px-4 py-3 text-sm text-mint"
         >
           {updated === 'attributed'
-            ? 'Deposit attributed. A new ledger entry was recorded and this case is resolved.'
-            : 'Case updated.'}
+            ? t('Deposit attributed. A new ledger entry was recorded and this case is resolved.')
+            : t('Case updated.')}
         </p>
       )}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           {deposit && (
             <Card>
-              <CardTitle>Deposit</CardTitle>
+              <CardTitle>{t('Deposit')}</CardTitle>
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                <dt className="text-muted">Amount</dt>
+                <dt className="text-muted">{t('Amount')}</dt>
                 <dd className="font-mono tabular-nums">{displayAmount(deposit.amount)}</dd>
-                <dt className="text-muted">Routing key</dt>
+                <dt className="text-muted">{t('Routing key')}</dt>
                 <dd>
                   {deposit.routing_kind ? (
                     <Mono>{`${deposit.routing_kind}:${deposit.routing_value}`}</Mono>
                   ) : (
-                    'none'
+                    t('none')
                   )}
                 </dd>
-                <dt className="text-muted">From</dt>
+                <dt className="text-muted">{t('From')}</dt>
                 <dd>
                   {deposit.from_address ? (
                     <Mono title={deposit.from_address}>
@@ -88,7 +90,7 @@ export default async function CaseDetail({
                     '—'
                   )}
                 </dd>
-                <dt className="text-muted">Transaction</dt>
+                <dt className="text-muted">{t('Transaction')}</dt>
                 <dd>
                   <Mono title={deposit.tx_hash}>{shortAddress(deposit.tx_hash, 8)}</Mono>
                 </dd>
@@ -97,22 +99,22 @@ export default async function CaseDetail({
           )}
           {c.detail && (
             <Card>
-              <CardTitle>Detail</CardTitle>
-              <p className="mt-2 text-sm text-muted">{humanizeDetail(c.detail)}</p>
+              <CardTitle>{t('Detail')}</CardTitle>
+              <p className="mt-2 text-sm text-muted">{humanizeDetail(c.detail, locale)}</p>
             </Card>
           )}
           <Card>
-            <CardTitle>History</CardTitle>
+            <CardTitle>{t('History')}</CardTitle>
             <ol className="mt-3 space-y-3">
               {c.events.map((e, i) => (
                 <li key={i} className="border-l-2 border-slate-2 pl-3 text-sm">
                   <p>
-                    {e.from_status ? `${e.from_status} → ` : ''}
-                    <span className="font-medium">{e.to_status}</span>{' '}
-                    <span className="text-muted">by {e.actor}</span>
+                    {e.from_status ? `${tv(e.from_status)} → ` : ''}
+                    <span className="font-medium">{tv(e.to_status)}</span>{' '}
+                    <span className="text-muted">{t('by {actor}', { actor: e.actor })}</span>
                   </p>
                   <p className="text-xs text-muted">
-                    {formatDate(e.at)} · {e.reason}
+                    {formatDate(e.at)} · {e.from_status ? e.reason : tv(e.reason)}
                   </p>
                 </li>
               ))}
@@ -122,9 +124,11 @@ export default async function CaseDetail({
         <div className="space-y-4">
           {canAttribute && depositId && (
             <Card>
-              <CardTitle>Attribute to a customer</CardTitle>
+              <CardTitle>{t('Attribute to a customer')}</CardTitle>
               <p className="mb-3 mt-1 text-xs text-muted">
-                Creates a new ledger entry and resolves this case. Nothing existing is edited.
+                {t(
+                  'Creates a new ledger entry and resolves this case. Nothing existing is edited.',
+                )}
               </p>
               <AttributeForm
                 caseId={c.id}
@@ -137,7 +141,7 @@ export default async function CaseDetail({
             </Card>
           )}
           <Card>
-            <CardTitle>Change status</CardTitle>
+            <CardTitle>{t('Change status')}</CardTitle>
             <div className="mt-3">
               <TransitionForm caseId={c.id} options={NEXT[c.status] ?? []} />
             </div>

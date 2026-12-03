@@ -1,18 +1,21 @@
 import { cn } from '@/lib/cn';
+import type { MessageKey } from '@/lib/i18n';
+import { getTranslations } from '@/services/locale';
 
-export function Table({
+export async function Table({
   caption,
   head,
   children,
 }: {
-  caption: string;
-  head: string[];
+  caption: MessageKey;
+  head: MessageKey[];
   children: React.ReactNode;
 }) {
+  const { t } = await getTranslations();
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-2">
       <table className="w-full min-w-[640px] text-left text-sm">
-        <caption className="sr-only">{caption}</caption>
+        <caption className="sr-only">{t(caption)}</caption>
         <thead className="bg-slate/80 text-xs uppercase tracking-wide text-muted">
           <tr>
             {head.map((h) => (
@@ -21,7 +24,7 @@ export function Table({
                 scope="col"
                 className={cn('px-4 py-3 font-medium', h === 'Amount' && 'text-right')}
               >
-                {h}
+                {t(h)}
               </th>
             ))}
           </tr>

@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Table, Td } from '@/components/ui/Table';
 import { type List, type Run, api } from '@/services/api';
 import { formatDate } from '@/lib/format';
+import { getTranslations } from '@/services/locale';
 
 export const dynamic = 'force-dynamic';
 const OUTCOMES = [
@@ -16,18 +17,23 @@ const OUTCOMES = [
 ] as const;
 
 export default async function Reconciliation() {
+  const { t } = await getTranslations();
   const runs = await api<List<Run>>('/v1/reconciliation-runs?limit=50');
   return (
     <>
       <PageHeader
-        title="Reconciliation"
-        description="On-chain deposits compared with your internal records. Runs are deterministic and safe to repeat."
+        title={t('Reconciliation')}
+        description={t(
+          'On-chain deposits compared with your internal records. Runs are deterministic and safe to repeat.',
+        )}
         action={<RunReconciliationButton />}
       />
       {runs.data.length === 0 ? (
         <EmptyState
-          title="No runs yet"
-          description="Send internal records (POST /v1/internal-records), then run a reconciliation."
+          title={t('No runs yet')}
+          description={t(
+            'Send internal records (POST /v1/internal-records), then run a reconciliation.',
+          )}
         />
       ) : (
         <Table

@@ -2,13 +2,7 @@
 import { Inbox } from 'lucide-react';
 import { Card } from './Card';
 
-export function EmptyState({
-  title = 'Nothing here yet',
-  description,
-}: {
-  title?: string;
-  description?: string;
-}) {
+export function EmptyState({ title, description }: { title: string; description?: string }) {
   return (
     <Card className="py-12">
       <div className="flex flex-col items-center gap-3 text-center">

@@ -4,6 +4,7 @@ import { Badge, statusVariant } from '@/components/ui/Badge';
 import { Mono, Table, Td } from '@/components/ui/Table';
 import { ApiError, type Run, api } from '@/services/api';
 import { formatDate, humanizeDetail, shortAddress } from '@/lib/format';
+import { getTranslations } from '@/services/locale';
 
 export const dynamic = 'force-dynamic';
 type Detail = Run & {
@@ -16,6 +17,7 @@ type Detail = Run & {
 };
 
 export default async function RunDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { locale, t, tv } = await getTranslations();
   const { id } = await params;
   const run = await api<Detail>(`/v1/reconciliation-runs/${encodeURIComponent(id)}`).catch((e) => {
     if (e instanceof ApiError && (e.status === 404 || e.status === 400)) notFound();
@@ -24,14 +26,17 @@ export default async function RunDetail({ params }: { params: Promise<{ id: stri
   return (
     <>
       <PageHeader
-        title="Reconciliation run"
-        description={`${formatDate(run.created_at)} · by ${run.actor}`}
+        title={t('Reconciliation run')}
+        description={t('{date} · by {actor}', {
+          date: formatDate(run.created_at),
+          actor: run.actor,
+        })}
       />
       <Table caption="Results" head={['Outcome', 'Deposit', 'Internal record', 'Detail']}>
         {run.results.map((r, i) => (
           <tr key={i}>
             <Td>
-              <Badge variant={statusVariant(r.outcome)}>{r.outcome.replace('_', ' ')}</Badge>
+              <Badge variant={statusVariant(r.outcome)}>{tv(r.outcome.replace('_', ' '))}</Badge>
             </Td>
             <Td>
               {r.deposit_id ? (
@@ -47,7 +52,9 @@ export default async function RunDetail({ params }: { params: Promise<{ id: stri
                 <span className="text-muted">—</span>
               )}
             </Td>
-            <Td className="text-xs text-muted">{r.detail ? humanizeDetail(r.detail) : ''}</Td>
+            <Td className="text-xs text-muted">
+              {r.detail ? humanizeDetail(r.detail, locale) : ''}
+            </Td>
           </tr>
         ))}
       </Table>
