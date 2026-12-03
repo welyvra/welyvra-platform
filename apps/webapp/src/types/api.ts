@@ -58,3 +58,9 @@ export interface DepositAddress {
   routing_id: string;
   address: string;
 }
+export interface RunResult {
+  outcome: string;
+  deposit_id: string | null;
+  internal_record_id: string | null;
+  detail: string | null;
+}
