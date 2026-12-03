@@ -230,13 +230,6 @@ const es = {
   '{matched} of {total} match': '{matched} de {total} coinciden',
   'Compare both sides of the latest run': 'Comparar ambos lados de la última ejecución',
 
-  'Where deposits, records and exceptions stand right now.':
-    'El estado actual de los depósitos, registros y excepciones.',
-  'Open cases': 'Casos abiertos',
-  Outcome: 'Resultado',
-  'Internal record': 'Registro interno',
-  Updated: 'Actualizado',
-
   // Values the API returns
   all: 'todos',
   open: 'abierto',
