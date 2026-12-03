@@ -58,7 +58,7 @@ What Welyvra does **not** do: custody, moving funds, KYC, exchange, tokens. It c
 
 See [Getting started](docs/getting-started/README.md): `pnpm demo` reproduces the full flow with real testnet events in about two minutes.
 
-`pnpm demo:hackathon` runs the smart account flow live against a Protocol 30 network: deploy a vault, create three customers, issue three `W` addresses, pay them, attribute the payments, replay everything, and compare the shared contract balance with the sum of deposits. It builds on `apps/contracts`, so run `stellar contract build` there first.
+`pnpm demo:hackathon` runs the smart account flow live against a Protocol 30 network: deploy a vault, create three customers, issue three `W` addresses, pay them, attribute the payments, replay everything, and compare the shared contract balance with the sum of deposits. It is new and has not yet been verified against a live network. It builds on `apps/contracts`, so run `stellar contract build` there first.
 
 ![Overview](docs/images/dashboard-overview.png)
 
