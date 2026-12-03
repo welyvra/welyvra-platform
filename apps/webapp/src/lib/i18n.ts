@@ -46,12 +46,9 @@ const es = {
   Continue: 'Continuar',
 
   // Overview
-  'Where deposits, records and exceptions stand right now.':
-    'El estado actual de los depósitos, registros y excepciones.',
   'Recent deposits': 'Depósitos recientes',
   'last 100': 'últimos 100',
   'need a customer': 'necesitan un cliente',
-  'Open cases': 'Casos abiertos',
   'Last reconciliation': 'Última conciliación',
   '{count} matched': '{count} conciliados',
   never: 'nunca',
@@ -123,9 +120,7 @@ const es = {
   'Reconciliation run': 'Ejecución de conciliación',
   '{date} · by {actor}': '{date} · por {actor}',
   Results: 'Resultados',
-  Outcome: 'Resultado',
   Deposit: 'Depósito',
-  'Internal record': 'Registro interno',
   Detail: 'Detalle',
   'Running…': 'Ejecutando…',
   'Run reconciliation': 'Ejecutar conciliación',
@@ -139,7 +134,6 @@ const es = {
   'Nothing needs attention with this filter.': 'Nada requiere atención con este filtro.',
   Case: 'Caso',
   Opened: 'Abierto',
-  Updated: 'Actualizado',
   'Opened {date}': 'Abierto el {date}',
   'Deposit attributed. A new ledger entry was recorded and this case is resolved.':
     'Depósito atribuido. Se registró un nuevo asiento contable y este caso está resuelto.',
@@ -187,6 +181,61 @@ const es = {
   'Label (optional)': 'Etiqueta (opcional)',
   'Register account': 'Registrar cuenta',
   'Account registered': 'Cuenta registrada',
+
+  // Money flow, deposit details and comparison
+  Copy: 'Copiar',
+  Copied: 'Copiado',
+  Close: 'Cerrar',
+  'Other customers': 'Otros clientes',
+  'The lines show the newest {count} deposits.':
+    'Las líneas muestran los {count} depósitos más recientes.',
+  '1 deposit needs a customer.': '1 depósito necesita un cliente.',
+  '{count} deposits need a customer.': '{count} depósitos necesitan un cliente.',
+  'No deposits yet.': 'Aún no hay depósitos.',
+  'Every deposit has a customer, but some cases are open.':
+    'Todos los depósitos tienen cliente, pero hay casos abiertos.',
+  'Every deposit has a customer.': 'Todos los depósitos tienen cliente.',
+  'Find its owner': 'Encontrar al dueño',
+  'How deposits reach their owners': 'Cómo llegan los depósitos a sus dueños',
+  'Needs attention': 'Requiere atención',
+  'See all open cases': 'Ver todos los casos abiertos',
+  'See what is missing': 'Ver qué falta',
+  'Received on-chain': 'Recibido on-chain',
+  'Ledger {ledger}, {date}': 'Ledger {ledger}, {date}',
+  'Attributed to {customer}': 'Atribuido a {customer}',
+  'No customer found': 'No se encontró cliente',
+  'Assigned by a person. The reason is in the audit log.':
+    'Asignado por una persona. El motivo está en el registro de auditoría.',
+  'Open the case': 'Abrir el caso',
+  'Posted to the ledger': 'Registrado en el libro contable',
+  'Credited to the customer with a balanced entry.':
+    'Acreditado al cliente con un asiento balanceado.',
+  'Held in the unattributed account until it has an owner.':
+    'Se mantiene en la cuenta sin atribuir hasta que tenga dueño.',
+  'Compared with your records': 'Comparado con tus registros',
+  'Not reconciled yet': 'Aún sin conciliar',
+  'Run a reconciliation to compare it.': 'Ejecuta una conciliación para compararlo.',
+  Evidence: 'Evidencia',
+  'Token contract': 'Contrato del token',
+  Event: 'Evento',
+  'View on Stellar Expert': 'Ver en Stellar Expert',
+  '{date}, by {actor}': '{date}, por {actor}',
+  'On-chain': 'On-chain',
+  'Your records': 'Tus registros',
+  'No deposit': 'Sin depósito',
+  'Deposit of {amount}': 'Depósito de {amount}',
+  'No record': 'Sin registro',
+  'Another customer': 'Otro cliente',
+  'There was nothing to compare.': 'No había nada que comparar.',
+  '{matched} of {total} match': '{matched} de {total} coinciden',
+  'Compare both sides of the latest run': 'Comparar ambos lados de la última ejecución',
+
+  'Where deposits, records and exceptions stand right now.':
+    'El estado actual de los depósitos, registros y excepciones.',
+  'Open cases': 'Casos abiertos',
+  Outcome: 'Resultado',
+  'Internal record': 'Registro interno',
+  Updated: 'Actualizado',
 
   // Values the API returns
   all: 'todos',

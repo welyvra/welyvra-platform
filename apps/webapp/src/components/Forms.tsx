@@ -11,6 +11,7 @@ import {
 } from '@/app/actions';
 import { useTranslations } from './LocaleProvider';
 import { Button } from './ui/Button';
+import { CheckMark } from './ui/CheckMark';
 
 function Feedback({ state }: { state: ActionState }) {
   const { t, tv } = useTranslations();
@@ -22,7 +23,8 @@ function Feedback({ state }: { state: ActionState }) {
     );
   if (state.ok)
     return (
-      <p role="status" className="text-sm text-mint">
+      <p role="status" className="inline-flex animate-settle items-center gap-2 text-sm text-mint">
+        <CheckMark />
         {t(state.ok)}
       </p>
     );
@@ -30,14 +32,20 @@ function Feedback({ state }: { state: ActionState }) {
 }
 
 const field =
-  'w-full rounded-lg border border-slate-2 bg-midnight px-3 py-2 text-sm text-white placeholder:text-muted';
+  'w-full rounded-lg border border-slate-2 bg-midnight px-3 py-2 text-sm text-white transition-colors placeholder:text-muted hover:border-muted';
 
-export function RunReconciliationButton() {
+export function RunReconciliationButton({
+  variant = 'primary',
+}: {
+  variant?: 'primary' | 'secondary';
+}) {
   const { t } = useTranslations();
   const [state, action, pending] = useActionState(runReconciliation, {});
   return (
-    <form action={action} className="flex items-center gap-3">
-      <Button disabled={pending}>{t(pending ? 'Running…' : 'Run reconciliation')}</Button>
+    <form action={action} className="flex flex-wrap items-center gap-3">
+      <Button variant={variant} disabled={pending}>
+        {t(pending ? 'Running…' : 'Run reconciliation')}
+      </Button>
       <Feedback state={state} />
     </form>
   );

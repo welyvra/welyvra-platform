@@ -16,7 +16,7 @@ export async function Table({
     <div className="overflow-x-auto rounded-xl border border-slate-2">
       <table className="w-full min-w-[640px] text-left text-sm">
         <caption className="sr-only">{t(caption)}</caption>
-        <thead className="bg-slate/80 text-xs uppercase tracking-wide text-muted">
+        <thead className="bg-panel text-xs text-muted">
           <tr>
             {head.map((h) => (
               <th
@@ -29,7 +29,9 @@ export async function Table({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-2">{children}</tbody>
+        <tbody className="divide-y divide-slate-2 [&>tr]:transition-colors [&>tr:hover]:bg-slate/40">
+          {children}
+        </tbody>
       </table>
     </div>
   );
