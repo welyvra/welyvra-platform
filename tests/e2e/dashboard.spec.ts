@@ -93,6 +93,26 @@ test('running reconciliation from the dashboard records a new run', async ({ pag
   await expect(page.locator('tbody tr')).toHaveCount(2);
 });
 
+test('an operator creates a customer and issues a W address on the smart account', async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto('/customers');
+  await page.getByLabel('Your reference').fill('erin');
+  await page.getByLabel('Name (optional)').fill('Erin Solano');
+  await page.getByRole('button', { name: 'Create customer' }).click();
+  await expect(page.getByRole('status')).toHaveText('Customer created');
+
+  await page.goto('/deposit-addresses');
+  await page.getByLabel('Customer').selectOption({ label: 'Erin Solano' });
+  await page.getByLabel('Receiving account').selectOption({ label: 'Smart account (W address)' });
+  await page.getByRole('button', { name: 'Issue address' }).click();
+  await expect(page.getByRole('status')).toHaveText('Deposit address ready');
+  const row = page.locator('tbody tr', { hasText: 'Erin Solano' });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText(/W[A-Z2-7]{68}/);
+});
+
 test('keyboard users can skip to the main content', async ({ page }) => {
   await login(page);
   await page.goto('/deposits'); // fresh page load: focus starts at the top of the document
