@@ -55,7 +55,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.
 
 ## AI assistance
 
-This project is built by a solo founder with AI assistance (Claude Code). AI-assisted commits carry a `Co-Authored-By` trailer, and every change is reviewed by a human before merge.
+This project is built by a solo founder with AI assistance (Claude Code). Some commits carry a `Co-Authored-By` trailer and others do not; assume AI assistance throughout. Every change is reviewed by a human before merge.
 
 ## License
 
