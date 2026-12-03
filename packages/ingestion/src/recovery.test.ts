@@ -184,3 +184,34 @@ describe('new events after catching up', () => {
     expect(mid.deposits).toBeLessThan(EXPECTED.deposits);
   });
 });
+
+describe('retention check follows the RPC cursor, not the last event', () => {
+  it('a stream with no recent events is not a gap while its cursor is inside retention', async () => {
+    const source = new RecordedEventSource(fixtureEvents);
+    await ingestUntilCaughtUp(config(source, { pageLimit: 200 }));
+    // A week passes without a single event: the worker keeps polling and its cursor keeps moving.
+    source.latestLedger += 120_000;
+    await ingestBatch(config(source, { pageLimit: 200 }));
+    const moved = await cursorRow();
+    expect(moved?.last_ledger).toBe(source.latestLedger);
+    source.oldestLedger = source.latestLedger - 1_000; // the last event is long gone
+    expect((await ingestBatch(config(source, { pageLimit: 200 }))).status).toBe('ok');
+  });
+
+  it('a cursor in the middle of a ledger is a gap once that ledger is pruned', async () => {
+    const source = new RecordedEventSource(fixtureEvents);
+    await ingestBatch(config(source, { pageLimit: 1 }));
+    const { last_ledger } = (await cursorRow())!;
+    // Some RPC providers answer instead of rejecting the pruned cursor.
+    const lenient = {
+      getEvents: async () => ({
+        events: [],
+        cursor: fixtureEvents.at(-1)!.id,
+        latestLedger: source.latestLedger,
+        oldestLedger: last_ledger + 1,
+      }),
+    };
+    const r = await ingestBatch({ ...config(source), source: lenient });
+    expect(r.status).toBe('gap_detected');
+  });
+});
