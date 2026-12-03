@@ -88,9 +88,9 @@ Backfill beyond RPC retention · outgoing transfers and balance proofs · hosted
 - [Threat model](docs/architecture/threat-model.md)
 - [Architecture decision records](docs/adr/)
 
-## Contributing
+## Security
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: [SECURITY.md](SECURITY.md).
+Report vulnerabilities privately: [SECURITY.md](SECURITY.md).
 
 ## AI assistance
 
