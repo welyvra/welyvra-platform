@@ -1,5 +1,6 @@
 import { IssueAddressForm } from '@/components/Forms';
 import { PageHeader } from '@/components/PageHeader';
+import { CopyButton } from '@/components/ui/CopyButton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Mono, Table, Td } from '@/components/ui/Table';
 import { shortAddress } from '@/lib/format';
@@ -56,8 +57,13 @@ export default async function DepositAddresses() {
             <tr key={a.receiving_account_id + a.routing_id}>
               <Td>{names.get(a.customer_id) ?? shortAddress(a.customer_id)}</Td>
               <Td>{labels.get(a.receiving_account_id)}</Td>
-              <Td className="max-w-md break-all select-all">
-                <Mono>{a.address}</Mono>
+              <Td className="max-w-md">
+                <span className="flex items-center justify-between gap-3">
+                  <span className="break-all select-all">
+                    <Mono>{a.address}</Mono>
+                  </span>
+                  <CopyButton value={a.address} />
+                </span>
               </Td>
               <Td>
                 <Mono>{a.routing_id}</Mono>
