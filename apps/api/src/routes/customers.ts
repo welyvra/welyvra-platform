@@ -3,7 +3,13 @@ import type { FastifyInstance } from 'fastify';
 import type { AppConfig } from '../app.js';
 import * as S from '../dto/common.js';
 import { auth, guard } from '../middleware/auth.js';
-import { insertCustomer, insertRoutingKey, listCustomers } from '../repositories/customers.js';
+import {
+  insertCustomer,
+  insertRoutingKey,
+  issueDepositAddress,
+  listCustomers,
+  listDepositAddresses,
+} from '../repositories/customers.js';
 import { type RoutingKeyInput, normalizeRoutingKey } from '../utils/routingKey.js';
 
 export function registerCustomerRoutes(app: FastifyInstance, { sql }: AppConfig): void {
@@ -41,6 +47,38 @@ export function registerCustomerRoutes(app: FastifyInstance, { sql }: AppConfig)
         after: row,
       });
       return reply.code(201).send(row);
+    },
+  );
+
+  app.get<{ Querystring: S.Limit }>(
+    '/v1/deposit-addresses',
+    { ...guard.viewer, schema: { tags: ['deposit addresses'], querystring: S.listQuery } },
+    async (req) => ({ data: await listDepositAddresses(sql, auth(req).orgId, req.query.limit) }),
+  );
+
+  // Safe to retry: 201 when the address is issued, 200 with the same address afterwards.
+  app.post<{ Params: S.Id; Body: { receiving_account_id: string } }>(
+    '/v1/customers/:id/deposit-addresses',
+    {
+      ...guard.operator,
+      schema: {
+        tags: ['deposit addresses'],
+        params: S.idParams,
+        body: {
+          type: 'object',
+          required: ['receiving_account_id'],
+          additionalProperties: false,
+          properties: { receiving_account_id: S.uuid },
+        },
+      },
+    },
+    async (req, reply) => {
+      const a = auth(req);
+      const { created, row } = await issueDepositAddress(sql, a.orgId, a.actor, {
+        customerId: req.params.id,
+        receivingAccountId: req.body.receiving_account_id,
+      });
+      return reply.code(created ? 201 : 200).send(row);
     },
   );
 

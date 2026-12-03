@@ -1,6 +1,7 @@
 import { createTestDatabase } from '@welyvra/db/testing';
 import { ingestUntilCaughtUp } from '@welyvra/ingestion';
 import { RecordedEventSource } from '@welyvra/ingestion/testing';
+import { decodeDepositAddress } from '@welyvra/stellar';
 import type { FastifyInstance } from 'fastify';
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -137,6 +138,71 @@ describe('end-to-end through the API with real testnet events', () => {
     expect(
       (await call(keys['A:viewer']!, 'GET', '/v1/audit-log')).json().data.length,
     ).toBeGreaterThan(0);
+  });
+});
+
+describe('deposit addresses', () => {
+  const issue = (key: string, customerId: string, accountId: string) =>
+    call(key, 'POST', `/v1/customers/${customerId}/deposit-addresses`, {
+      receiving_account_id: accountId,
+    });
+  const setup = async (ref: string) => {
+    const accounts = (await call(keys['A:viewer']!, 'GET', '/v1/receiving-accounts')).json().data;
+    const contract = accounts.find((a: { address: string }) => a.address.startsWith('C'));
+    const customer = (
+      await call(keys['A:operator']!, 'POST', '/v1/customers', { external_ref: ref })
+    ).json();
+    return { contract, customer };
+  };
+
+  it('issues a W address that decodes to the account and id, and is safe to retry', async () => {
+    const { contract, customer } = await setup('w-1');
+    const first = await issue(keys['A:operator']!, customer.id, contract.id);
+    expect(first.statusCode).toBe(201);
+    expect(first.json().address).toMatch(/^W/);
+    expect(decodeDepositAddress(first.json().address)).toEqual({
+      base: contract.address,
+      id: first.json().routing_id,
+    });
+    const again = await issue(keys['A:operator']!, customer.id, contract.id);
+    expect([again.statusCode, again.json().address]).toEqual([200, first.json().address]);
+  });
+
+  it('concurrent requests for one customer return one address', async () => {
+    const { contract, customer } = await setup('w-2');
+    const all = await Promise.all(
+      Array.from({ length: 8 }, () => issue(keys['A:operator']!, customer.id, contract.id)),
+    );
+    expect(new Set(all.map((r) => r.json().address)).size).toBe(1);
+    expect(all.filter((r) => r.statusCode === 201)).toHaveLength(1);
+  });
+
+  it('gives different customers different addresses on the same contract', async () => {
+    const list = (await call(keys['A:viewer']!, 'GET', '/v1/deposit-addresses')).json().data;
+    const w = list.filter((a: { address: string }) => a.address.startsWith('W'));
+    expect(w.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(w.map((a: { address: string }) => a.address)).size).toBe(w.length);
+    expect(new Set(w.map((a: { base_address: string }) => a.base_address)).size).toBe(1);
+  });
+
+  it('requires the operator role and stays inside the tenant', async () => {
+    const { contract, customer } = await setup('w-3');
+    expect((await issue(keys['A:viewer']!, customer.id, contract.id)).statusCode).toBe(403);
+    expect((await issue(keys['B:operator']!, customer.id, contract.id)).statusCode).toBe(404);
+    await makeOrg('C');
+    const custC = (
+      await call(keys['C:operator']!, 'POST', '/v1/customers', { external_ref: 'c-1' })
+    ).json();
+    expect((await issue(keys['C:operator']!, custC.id, contract.id)).statusCode).toBe(404);
+    expect((await call(keys['C:viewer']!, 'GET', '/v1/deposit-addresses')).json().data).toEqual([]);
+  });
+
+  it('refuses a receiving account with a bad checksum', async () => {
+    const r = await call(keys['A:admin']!, 'POST', '/v1/receiving-accounts', {
+      network: 'testnet',
+      address: 'C' + 'A'.repeat(55),
+    });
+    expect(r.statusCode).toBe(400);
   });
 });
 
