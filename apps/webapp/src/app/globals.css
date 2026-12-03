@@ -1,9 +1,10 @@
 @import 'tailwindcss';
 
-/* Welyvra design tokens v0.1 (dark-first). Contrast checked: white/midnight 17.75, mint/midnight 13.53,
+/* Welyvra design tokens v0.2 (dark-first). Contrast checked: white/midnight 17.75, mint/midnight 13.53,
    iris/midnight 5.74. Iris on slate is 4.30: large text and icons only. */
 @theme {
   --color-midnight: #0c1120;
+  --color-panel: #121930;
   --color-slate: #202b44;
   --color-slate-2: #2a3654;
   --color-iris: #8a7cff;
@@ -12,9 +13,95 @@
   --color-muted: #a9b1c9;
   --color-danger: #ff8a8a;
   --color-warning: #ffd27a;
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-sans:
+    'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display:
+    'Space Grotesk Variable', 'Space Grotesk', 'Inter Variable', ui-sans-serif, system-ui,
+    sans-serif;
+  --font-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-page: page-in 180ms ease-out both;
+  --animate-roll: roll-in 350ms var(--ease-settle) both;
+  --animate-draw: draw 700ms var(--ease-settle) both;
+  --animate-travel: travel 1100ms ease-in-out both;
+  --animate-check: draw 300ms 120ms ease-out both;
+  --animate-settle: settle 260ms var(--ease-settle) both;
+  --animate-stamp: stamp 320ms var(--ease-settle) both;
+  --animate-panel: panel-in 260ms var(--ease-settle) both;
+  --animate-snap-right: snap-right 350ms var(--ease-settle) both;
+  --animate-snap-left: snap-left 350ms var(--ease-settle) both;
+  --animate-fill: fill-x 500ms var(--ease-settle) both;
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes roll-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.5em);
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes travel {
+    0% {
+      stroke-dashoffset: 0.06;
+      opacity: 0;
+    }
+    10%,
+    85% {
+      opacity: 1;
+    }
+    100% {
+      stroke-dashoffset: -1;
+      opacity: 0;
+    }
+  }
+  @keyframes settle {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      transform: scale(1.35);
+    }
+  }
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+  @keyframes snap-right {
+    from {
+      opacity: 0.2;
+      transform: translateX(-28px);
+    }
+  }
+  @keyframes snap-left {
+    from {
+      opacity: 0.2;
+      transform: translateX(28px);
+    }
+  }
+  @keyframes fill-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
 }
 
 html {
@@ -26,4 +113,16 @@ html {
 :focus-visible {
   outline: 2px solid var(--color-iris);
   outline-offset: 2px;
+}
+
+/* Every animation ends in its resting state, so skipping it loses nothing. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
