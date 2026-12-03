@@ -1,4 +1,5 @@
 import { audit } from '@welyvra/reconciliation';
+import { isReceivingAddress } from '@welyvra/stellar';
 import type { FastifyInstance } from 'fastify';
 import type { AppConfig } from '../app.js';
 import * as S from '../dto/common.js';
@@ -34,6 +35,8 @@ export function registerReceivingAccountRoutes(app: FastifyInstance, { sql }: Ap
       },
     },
     async (req, reply) => {
+      if (!isReceivingAddress(req.body.address))
+        throw new RangeError('address is not a valid G… or C… address (checksum failed)');
       const a = auth(req);
       const row = await insertReceivingAccount(sql, a.orgId, req.body);
       await audit(sql, {
