@@ -16,3 +16,4 @@ apps/webapp/next-env.d.ts
 tests/e2e/.state/
 playwright-report/
 test-results/
+.evidence/
