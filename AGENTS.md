@@ -47,5 +47,5 @@ Details: [.claude/rules/financial-correctness.md](.claude/rules/financial-correc
 
 - One issue per pull request. `Closes #<issue>` in the description.
 - Conventional Commits: `<type>(<scope>): <summary>`, e.g. `fix(api): reject negative limits`.
-- AI-assisted commits carry a `Co-Authored-By` trailer. A human reviews every change before merge.
+- A human reviews every change before merge. AI assistance is disclosed in the README and in each pull request.
 - Never push to `main`; never merge your own pull request.

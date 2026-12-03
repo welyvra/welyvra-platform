@@ -6,6 +6,7 @@ import {
   type EventSource,
   type RawRpcEvent,
   RetentionGapError,
+  cursorPosition,
   decodeEvent,
 } from '@welyvra/stellar';
 import type { Sql } from 'postgres';
@@ -116,7 +117,11 @@ export async function ingestBatch(cfg: IngestConfig): Promise<BatchResult> {
   }
 
   // The position we asked for fell out of the retention window: events may be missing.
-  const requestedLedger = before ? before.last_ledger + 1 : cfg.startLedger;
+  const requestedLedger = before?.last_cursor
+    ? cursorPosition(before.last_cursor).nextLedger
+    : before
+      ? before.last_ledger + 1
+      : cfg.startLedger;
   if (page.oldestLedger > requestedLedger) {
     const detail = `requested ledger ${requestedLedger} is older than RPC oldest ledger ${page.oldestLedger}`;
     await markGap(sql, network, sourceName, before?.last_ledger ?? cfg.startLedger - 1, detail);
@@ -147,7 +152,12 @@ export async function ingestBatch(cfg: IngestConfig): Promise<BatchResult> {
       fetched: page.events.length,
       latestLedger: page.latestLedger,
     };
-    let maxLedger = before?.last_ledger ?? cfg.startLedger - 1;
+    // The cursor advances even when a page is empty, so a quiet stream keeps its position
+    // current. Never claim a ledger the RPC has not reached.
+    let maxLedger = Math.max(
+      before?.last_ledger ?? cfg.startLedger - 1,
+      Math.min(cursorPosition(page.cursor).ledger, page.latestLedger),
+    );
     const inserted: {
       chainEventId: string;
       to: string;

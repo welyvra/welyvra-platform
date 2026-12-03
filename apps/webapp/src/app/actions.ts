@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { LOCALE_COOKIE, type MessageKey, isLocale } from '@/lib/i18n';
 import { API_KEY_COOKIE, ApiError, api } from '@/services/api';
 
 export async function login(formData: FormData) {
@@ -22,9 +23,27 @@ export async function logout() {
   redirect('/login');
 }
 
-export type ActionState = { error?: string; ok?: string };
+export async function setLocale(formData: FormData) {
+  const locale = formData.get('locale');
+  if (!isLocale(locale)) return;
+  (await cookies()).set(LOCALE_COOKIE, locale, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 60 * 60 * 24 * 365,
+  });
+  revalidatePath('/', 'layout');
+}
 
-async function run(fn: () => Promise<unknown>, ok: string, paths: string[]): Promise<ActionState> {
+/** `ok` is translated where it is shown; `error` may be an API message, shown as is when unknown. */
+export type ActionState = { error?: string; ok?: MessageKey };
+
+async function run(
+  fn: () => Promise<unknown>,
+  ok: MessageKey,
+  paths: string[],
+): Promise<ActionState> {
   try {
     await fn();
   } catch (e) {
@@ -73,4 +92,51 @@ export async function transitionCase(_: ActionState, form: FormData): Promise<Ac
   );
   if (result.ok && /^[0-9a-f-]{36}$/.test(caseId)) redirect(`/cases/${caseId}?updated=status`);
   return result;
+}
+
+export async function createCustomer(_: ActionState, form: FormData): Promise<ActionState> {
+  const name = String(form.get('name') ?? '').trim();
+  return run(
+    () =>
+      api('/v1/customers', {
+        method: 'POST',
+        body: {
+          external_ref: String(form.get('externalRef') ?? '').trim(),
+          ...(name ? { name } : {}),
+        },
+      }),
+    'Customer created',
+    ['/customers', '/deposit-addresses'],
+  );
+}
+
+export async function registerAccount(_: ActionState, form: FormData): Promise<ActionState> {
+  const label = String(form.get('label') ?? '').trim();
+  return run(
+    () =>
+      api('/v1/receiving-accounts', {
+        method: 'POST',
+        body: {
+          network: 'testnet',
+          address: String(form.get('address') ?? '').trim(),
+          ...(label ? { label } : {}),
+        },
+      }),
+    'Account registered',
+    ['/settings', '/deposit-addresses'],
+  );
+}
+
+export async function issueDepositAddress(_: ActionState, form: FormData): Promise<ActionState> {
+  const customerId = String(form.get('customerId'));
+  if (!/^[0-9a-f-]{36}$/.test(customerId)) return { error: 'Select a customer' };
+  return run(
+    () =>
+      api(`/v1/customers/${customerId}/deposit-addresses`, {
+        method: 'POST',
+        body: { receiving_account_id: String(form.get('accountId')) },
+      }),
+    'Deposit address ready',
+    ['/customers', '/deposit-addresses'],
+  );
 }

@@ -1,4 +1,5 @@
 import { formatAmount, parseUnits } from '@welyvra/core';
+import { DEFAULT_LOCALE, type Locale, type MessageKey, translate, translateValue } from './i18n';
 
 /** Stellar classic assets and their SACs use 7 decimals. */
 export const SAC_DECIMALS = 7;
@@ -25,7 +26,7 @@ export function formatDate(iso: string): string {
   return new Date(iso).toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 }
 
-export const CASE_LABELS: Record<string, string> = {
+export const CASE_LABELS: Record<string, MessageKey> = {
   unattributed_deposit: 'Unattributed deposit',
   missing_internal: 'Missing in internal records',
   missing_onchain: 'Missing on-chain',
@@ -34,9 +35,14 @@ export const CASE_LABELS: Record<string, string> = {
 };
 
 /** Case details from the API carry raw minor units ("on-chain 20000000, internal 19000000"); show them as amounts. */
-export function humanizeDetail(detail: string): string {
-  return detail.replace(
-    /\b(on-chain|internal) (\d+)\b/g,
-    (_m, side: string, units: string) => `${side} ${displayAmount(units)}`,
-  );
+export function humanizeDetail(detail: string, locale: Locale = DEFAULT_LOCALE): string {
+  const unknownKey = /^unknown routing key (.+)$/s.exec(detail)?.[1];
+  if (unknownKey !== undefined)
+    return translate(locale, 'unknown routing key {key}', { key: unknownKey });
+  const [, onchain, internal] = /^on-chain (\d+), internal (\d+)$/.exec(detail) ?? [];
+  if (onchain === undefined || internal === undefined) return translateValue(locale, detail);
+  return translate(locale, 'on-chain {onchain}, internal {internal}', {
+    onchain: displayAmount(onchain),
+    internal: displayAmount(internal),
+  });
 }

@@ -15,6 +15,7 @@
     "research:p30": "node scripts/research/p30-events.ts",
     "demo": "pnpm build && node scripts/demo/demo.ts",
     "demo:live": "pnpm build && node scripts/demo/demo.ts --live",
+    "demo:hackathon": "pnpm build && node scripts/demo/hackathon.ts",
     "e2e": "playwright test"
   },
   "devDependencies": {
