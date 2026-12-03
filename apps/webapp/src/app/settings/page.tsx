@@ -35,7 +35,7 @@ export default async function Settings() {
               {accounts.data.map((a) => (
                 <li key={a.id} className="flex items-center justify-between gap-3">
                   <span>
-                    {a.label ?? t('Unnamed')} <span className="text-muted">· {a.network}</span>
+                    {a.label ?? t('Unnamed')} <span className="text-muted">({a.network})</span>
                   </span>
                   <Mono title={a.address}>{shortAddress(a.address, 6)}</Mono>
                 </li>
@@ -54,7 +54,7 @@ export default async function Settings() {
                 <li key={s.network + s.source}>
                   <div className="flex items-center justify-between gap-3">
                     <span>
-                      {s.network} · {s.source}
+                      {s.network}, {s.source}
                     </span>
                     <Badge variant={statusVariant(s.status)}>
                       {t(s.status === 'ok' ? 'in sync' : 'gap detected')}

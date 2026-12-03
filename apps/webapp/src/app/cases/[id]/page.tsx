@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation';
 import { AttributeForm, TransitionForm } from '@/components/Forms';
 import { PageHeader } from '@/components/PageHeader';
 import { Badge, statusVariant } from '@/components/ui/Badge';
+import { Timeline } from '@/components/Timeline';
+import { CheckMark } from '@/components/ui/CheckMark';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Mono } from '@/components/ui/Table';
 import { ApiError, type Case, type Customer, type Deposit, type List, api } from '@/services/api';
@@ -52,13 +54,22 @@ export default async function CaseDetail({
       <PageHeader
         title={tv(CASE_LABELS[c.kind] ?? c.kind)}
         description={t('Opened {date}', { date: formatDate(c.created_at) })}
-        action={<Badge variant={statusVariant(c.status)}>{tv(c.status)}</Badge>}
+        action={
+          <Badge
+            key={c.status}
+            className={updated ? 'animate-stamp' : undefined}
+            variant={statusVariant(c.status)}
+          >
+            {tv(c.status)}
+          </Badge>
+        }
       />
       {updated && (
         <p
           role="status"
-          className="mb-4 rounded-lg border border-mint/30 bg-mint/10 px-4 py-3 text-sm text-mint"
+          className="mb-4 flex animate-settle items-center gap-3 rounded-lg border border-mint/30 bg-mint/10 px-4 py-3 text-sm text-mint"
         >
+          <CheckMark className="h-5 w-5 shrink-0" />
           {updated === 'attributed'
             ? t('Deposit attributed. A new ledger entry was recorded and this case is resolved.')
             : t('Case updated.')}
@@ -105,20 +116,28 @@ export default async function CaseDetail({
           )}
           <Card>
             <CardTitle>{t('History')}</CardTitle>
-            <ol className="mt-3 space-y-3">
-              {c.events.map((e, i) => (
-                <li key={i} className="border-l-2 border-slate-2 pl-3 text-sm">
-                  <p>
-                    {e.from_status ? `${tv(e.from_status)} → ` : ''}
-                    <span className="font-medium">{tv(e.to_status)}</span>{' '}
-                    <span className="text-muted">{t('by {actor}', { actor: e.actor })}</span>
-                  </p>
-                  <p className="text-xs text-muted">
-                    {formatDate(e.at)} · {e.from_status ? e.reason : tv(e.reason)}
-                  </p>
-                </li>
-              ))}
-            </ol>
+            <div className="mt-4">
+              <Timeline
+                steps={c.events.map((e, i) => ({
+                  key: String(i),
+                  state: e.to_status === 'resolved' ? 'done' : 'problem',
+                  title: (
+                    <>
+                      <span className="first-letter:uppercase inline-block">{tv(e.to_status)}</span>{' '}
+                      <span className="font-normal text-muted">
+                        {t('by {actor}', { actor: e.actor })}
+                      </span>
+                    </>
+                  ),
+                  body: (
+                    <>
+                      {e.from_status ? e.reason : tv(e.reason)}
+                      <span className="block text-xs">{formatDate(e.at)}</span>
+                    </>
+                  ),
+                }))}
+              />
+            </div>
           </Card>
         </div>
         <div className="space-y-4">
