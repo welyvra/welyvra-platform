@@ -44,3 +44,17 @@ export interface SyncStatus {
   updated_at: string;
 }
 export type List<T> = { data: T[] };
+export interface ReceivingAccount {
+  id: string;
+  network: string;
+  address: string;
+  label: string | null;
+}
+export interface DepositAddress {
+  customer_id: string;
+  receiving_account_id: string;
+  network: string;
+  base_address: string;
+  routing_id: string;
+  address: string;
+}

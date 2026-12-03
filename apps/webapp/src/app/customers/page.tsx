@@ -1,3 +1,4 @@
+import { CreateCustomerForm } from '@/components/Forms';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Mono, Table, Td } from '@/components/ui/Table';
@@ -13,10 +14,11 @@ export default async function Customers() {
         title="Customers"
         description="Customers and the routing keys (memo, M or W muxed ID) that identify their deposits."
       />
+      <CreateCustomerForm />
       {customers.data.length === 0 ? (
         <EmptyState
           title="No customers yet"
-          description="Create customers and routing keys through the API (POST /v1/customers)."
+          description="Create one above or through the API (POST /v1/customers)."
         />
       ) : (
         <Table caption="Customers" head={['Reference', 'Name', 'Routing keys']}>

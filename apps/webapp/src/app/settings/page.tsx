@@ -1,16 +1,16 @@
+import { RegisterAccountForm } from '@/components/Forms';
 import { PageHeader } from '@/components/PageHeader';
 import { Badge, statusVariant } from '@/components/ui/Badge';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Mono } from '@/components/ui/Table';
-import { type List, type SyncStatus, api } from '@/services/api';
+import { type List, type ReceivingAccount, type SyncStatus, api } from '@/services/api';
 import { formatDate, shortAddress } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
-type Account = { id: string; network: string; address: string; label: string | null };
 
 export default async function Settings() {
   const [accounts, sync] = await Promise.all([
-    api<List<Account>>('/v1/receiving-accounts'),
+    api<List<ReceivingAccount>>('/v1/receiving-accounts'),
     api<List<SyncStatus>>('/v1/sync-status'),
   ]);
   return (
@@ -24,7 +24,7 @@ export default async function Settings() {
           <CardTitle>Receiving accounts</CardTitle>
           {accounts.data.length === 0 ? (
             <p className="mt-3 text-sm text-muted">
-              None yet. Register one with POST /v1/receiving-accounts.
+              None yet. Register the account that receives your customers&apos; payments.
             </p>
           ) : (
             <ul className="mt-3 space-y-2 text-sm">
@@ -38,6 +38,7 @@ export default async function Settings() {
               ))}
             </ul>
           )}
+          <RegisterAccountForm />
         </Card>
         <Card>
           <CardTitle>Ingestion streams</CardTitle>

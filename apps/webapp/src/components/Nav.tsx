@@ -1,5 +1,6 @@
 import {
   Activity,
+  AtSign,
   BookOpen,
   FileWarning,
   LayoutDashboard,
@@ -14,6 +15,7 @@ const items = [
   { href: '/', label: 'Overview', icon: LayoutDashboard },
   { href: '/deposits', label: 'Deposits', icon: Wallet },
   { href: '/customers', label: 'Customers', icon: Users },
+  { href: '/deposit-addresses', label: 'Deposit addresses', icon: AtSign },
   { href: '/reconciliation', label: 'Reconciliation', icon: ListChecks },
   { href: '/cases', label: 'Cases', icon: FileWarning },
   { href: '/audit', label: 'Audit log', icon: BookOpen },

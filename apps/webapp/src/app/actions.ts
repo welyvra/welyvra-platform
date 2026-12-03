@@ -74,3 +74,50 @@ export async function transitionCase(_: ActionState, form: FormData): Promise<Ac
   if (result.ok && /^[0-9a-f-]{36}$/.test(caseId)) redirect(`/cases/${caseId}?updated=status`);
   return result;
 }
+
+export async function createCustomer(_: ActionState, form: FormData): Promise<ActionState> {
+  const name = String(form.get('name') ?? '').trim();
+  return run(
+    () =>
+      api('/v1/customers', {
+        method: 'POST',
+        body: {
+          external_ref: String(form.get('externalRef') ?? '').trim(),
+          ...(name ? { name } : {}),
+        },
+      }),
+    'Customer created',
+    ['/customers', '/deposit-addresses'],
+  );
+}
+
+export async function registerAccount(_: ActionState, form: FormData): Promise<ActionState> {
+  const label = String(form.get('label') ?? '').trim();
+  return run(
+    () =>
+      api('/v1/receiving-accounts', {
+        method: 'POST',
+        body: {
+          network: 'testnet',
+          address: String(form.get('address') ?? '').trim(),
+          ...(label ? { label } : {}),
+        },
+      }),
+    'Account registered',
+    ['/settings', '/deposit-addresses'],
+  );
+}
+
+export async function issueDepositAddress(_: ActionState, form: FormData): Promise<ActionState> {
+  const customerId = String(form.get('customerId'));
+  if (!/^[0-9a-f-]{36}$/.test(customerId)) return { error: 'Select a customer' };
+  return run(
+    () =>
+      api(`/v1/customers/${customerId}/deposit-addresses`, {
+        method: 'POST',
+        body: { receiving_account_id: String(form.get('accountId')) },
+      }),
+    'Deposit address ready',
+    ['/customers', '/deposit-addresses'],
+  );
+}

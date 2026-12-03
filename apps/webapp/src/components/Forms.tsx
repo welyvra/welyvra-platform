@@ -3,6 +3,9 @@ import { useActionState } from 'react';
 import {
   type ActionState,
   attributeDeposit,
+  createCustomer,
+  issueDepositAddress,
+  registerAccount,
   runReconciliation,
   transitionCase,
 } from '@/app/actions';
@@ -110,6 +113,88 @@ export function TransitionForm({ caseId, options }: { caseId: string; options: s
       <Button variant="secondary" disabled={pending}>
         Update case
       </Button>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+function TextField(props: { id: string; label: string } & React.ComponentProps<'input'>) {
+  const { label, ...input } = props;
+  return (
+    <div className="min-w-48 flex-1">
+      <label htmlFor={input.id} className="mb-1 block text-xs text-muted">
+        {label}
+      </label>
+      <input {...input} name={input.id} className={field} />
+    </div>
+  );
+}
+
+export function CreateCustomerForm() {
+  const [state, action, pending] = useActionState(createCustomer, {});
+  return (
+    <form action={action} className="mb-6 space-y-2">
+      <div className="flex flex-wrap items-end gap-3">
+        <TextField id="externalRef" label="Your reference" required maxLength={200} />
+        <TextField id="name" label="Name (optional)" maxLength={200} />
+        <Button disabled={pending}>Create customer</Button>
+      </div>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+export function RegisterAccountForm() {
+  const [state, action, pending] = useActionState(registerAccount, {});
+  return (
+    <form action={action} className="mt-4 space-y-2">
+      <div className="flex flex-wrap items-end gap-3">
+        <TextField
+          id="address"
+          label="Testnet account (G… or C…)"
+          required
+          pattern="[GC][A-Z2-7]{55}"
+        />
+        <TextField id="label" label="Label (optional)" maxLength={200} />
+        <Button disabled={pending}>Register account</Button>
+      </div>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+export function IssueAddressForm({
+  customers,
+  accounts,
+}: {
+  customers: { id: string; label: string }[];
+  accounts: { id: string; label: string }[];
+}) {
+  const [state, action, pending] = useActionState(issueDepositAddress, {});
+  return (
+    <form action={action} className="mb-6 space-y-2">
+      <div className="flex flex-wrap items-end gap-3">
+        {(
+          [
+            ['customerId', 'Customer', customers],
+            ['accountId', 'Receiving account', accounts],
+          ] as const
+        ).map(([id, label, options]) => (
+          <div key={id} className="min-w-48 flex-1">
+            <label htmlFor={id} className="mb-1 block text-xs text-muted">
+              {label}
+            </label>
+            <select id={id} name={id} required className={field}>
+              {options.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        ))}
+        <Button disabled={pending}>Issue address</Button>
+      </div>
       <Feedback state={state} />
     </form>
   );
