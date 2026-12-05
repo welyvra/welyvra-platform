@@ -1,10 +1,11 @@
 'use client';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import {
   type ActionState,
   attributeDeposit,
   createCustomer,
   issueDepositAddress,
+  postAdjustment,
   registerAccount,
   runReconciliation,
   transitionCase,
@@ -212,6 +213,101 @@ export function IssueAddressForm({
         ))}
         <Button disabled={pending}>{t('Issue address')}</Button>
       </div>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+export function AdjustmentForm({
+  caseId,
+  customers,
+  defaultCustomerId,
+  defaultAmount,
+  defaultDirection = 'credit',
+  asset,
+}: {
+  caseId?: string;
+  customers: { id: string; label: string }[];
+  defaultCustomerId?: string;
+  defaultAmount?: string;
+  defaultDirection?: 'credit' | 'debit';
+  asset?: string;
+}) {
+  const { t } = useTranslations();
+  // One key per form instance: a double click or a retry posts the adjustment once.
+  const [key] = useState(() => crypto.randomUUID());
+  const [state, action, pending] = useActionState(postAdjustment, {});
+  return (
+    <form action={action} className="space-y-3">
+      <input type="hidden" name="idempotencyKey" value={key} />
+      {caseId && <input type="hidden" name="caseId" value={caseId} />}
+      {asset && <input type="hidden" name="asset" value={asset} />}
+      <div>
+        <label htmlFor="adj-customer" className="mb-1 block text-xs text-muted">
+          {t('Customer')}
+        </label>
+        <select
+          id="adj-customer"
+          name="customerId"
+          required
+          defaultValue={defaultCustomerId ?? ''}
+          className={field}
+        >
+          <option value="">{t('Select a customer')}</option>
+          {customers.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="flex gap-3">
+        <div className="w-32 shrink-0">
+          <label htmlFor="adj-direction" className="mb-1 block text-xs text-muted">
+            {t('Direction')}
+          </label>
+          <select
+            id="adj-direction"
+            name="direction"
+            defaultValue={defaultDirection}
+            className={field}
+          >
+            <option value="credit">{t('Credit')}</option>
+            <option value="debit">{t('Debit')}</option>
+          </select>
+        </div>
+        <div className="flex-1">
+          <label htmlFor="adj-amount" className="mb-1 block text-xs text-muted">
+            {t('Amount')}
+          </label>
+          <input
+            id="adj-amount"
+            name="amount"
+            required
+            inputMode="decimal"
+            pattern="[0-9]+(\.[0-9]{1,7})?"
+            defaultValue={defaultAmount}
+            placeholder="0.0000000"
+            className={`${field} font-mono tabular-nums`}
+          />
+        </div>
+      </div>
+      <div>
+        <label htmlFor="adj-reason" className="mb-1 block text-xs text-muted">
+          {t('Reason (recorded in the audit log)')}
+        </label>
+        <input
+          id="adj-reason"
+          name="reason"
+          required
+          minLength={3}
+          className={field}
+          placeholder={t('e.g. bank fee absorbed by us')}
+        />
+      </div>
+      <Button variant="secondary" disabled={pending}>
+        {t('Record adjustment')}
+      </Button>
       <Feedback state={state} />
     </form>
   );

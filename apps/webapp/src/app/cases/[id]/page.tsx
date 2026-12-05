@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { AttributeForm, TransitionForm } from '@/components/Forms';
+import { AdjustmentForm, AttributeForm, TransitionForm } from '@/components/Forms';
 import { PageHeader } from '@/components/PageHeader';
 import { Badge, statusVariant } from '@/components/ui/Badge';
 import { Timeline } from '@/components/Timeline';
@@ -44,10 +44,18 @@ export default async function CaseDetail({
   const depositId = /^deposit:([0-9a-f-]{36})/.exec(c.subject_ref)?.[1];
   const [deposit, customers] = await Promise.all([
     depositId ? api<Deposit>(`/v1/deposits/${depositId}`).catch(() => null) : null,
-    c.kind === 'unattributed_deposit' ? api<List<Customer>>('/v1/customers?limit=100') : null,
+    api<List<Customer>>('/v1/customers?limit=100'),
   ]);
-  const canAttribute =
-    c.kind === 'unattributed_deposit' && deposit?.status === 'unattributed' && customers;
+  const customerOptions = customers.data.map((x) => ({
+    id: x.id,
+    label: x.name ?? x.external_ref,
+  }));
+  const isOpen = c.status === 'open' || c.status === 'investigating';
+  const canAdjust = isOpen && c.kind !== 'unattributed_deposit';
+  // "on-chain 20000000, internal 19000000": suggest the difference, debiting when the chain shows more.
+  const [, onchain, internal] = /^on-chain (\d+), internal (\d+)$/.exec(c.detail ?? '') ?? [];
+  const diff = onchain && internal ? BigInt(onchain) - BigInt(internal) : null;
+  const canAttribute = c.kind === 'unattributed_deposit' && deposit?.status === 'unattributed';
 
   return (
     <>
@@ -72,7 +80,9 @@ export default async function CaseDetail({
           <CheckMark className="h-5 w-5 shrink-0" />
           {updated === 'attributed'
             ? t('Deposit attributed. A new ledger entry was recorded and this case is resolved.')
-            : t('Case updated.')}
+            : updated === 'adjusted'
+              ? t('Adjustment recorded as a new ledger entry. This case is resolved.')
+              : t('Case updated.')}
         </p>
       )}
       <div className="grid gap-4 lg:grid-cols-3">
@@ -149,13 +159,28 @@ export default async function CaseDetail({
                   'Creates a new ledger entry and resolves this case. Nothing existing is edited.',
                 )}
               </p>
-              <AttributeForm
+              <AttributeForm caseId={c.id} depositId={depositId} customers={customerOptions} />
+            </Card>
+          )}
+          {canAdjust && (
+            <Card>
+              <CardTitle>{t('Settle with an adjustment')}</CardTitle>
+              <p className="mb-3 mt-1 text-xs text-muted">
+                {t(
+                  'Records a new balanced ledger entry with your reason and resolves this case. Nothing existing is edited.',
+                )}
+              </p>
+              <AdjustmentForm
                 caseId={c.id}
-                depositId={depositId}
-                customers={customers.data.map((x) => ({
-                  id: x.id,
-                  label: x.name ?? x.external_ref,
-                }))}
+                customers={customerOptions}
+                defaultCustomerId={deposit?.customer_id ?? undefined}
+                asset={deposit?.token_contract}
+                defaultAmount={
+                  diff
+                    ? displayAmount((diff < 0n ? -diff : diff).toString()).replaceAll(',', '')
+                    : undefined
+                }
+                defaultDirection={diff !== null && diff > 0n ? 'debit' : 'credit'}
               />
             </Card>
           )}

@@ -18,7 +18,10 @@ export function shortAddress(value: string, keep = 4): string {
   return value.length <= keep * 2 + 1 ? value : `${value.slice(0, keep)}…${value.slice(-keep)}`;
 }
 
-export function assetLabel(tokenContract: string, nativeSac?: string): string {
+/** Stellar Asset Contract of native XLM on testnet (the only network the MVP uses, NFR-07). */
+export const TESTNET_NATIVE_SAC = 'CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC';
+
+export function assetLabel(tokenContract: string, nativeSac = TESTNET_NATIVE_SAC): string {
   return nativeSac && tokenContract === nativeSac ? 'XLM' : shortAddress(tokenContract);
 }
 

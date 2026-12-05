@@ -3,7 +3,10 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { LOCALE_COOKIE, type MessageKey, isLocale } from '@/lib/i18n';
-import { API_KEY_COOKIE, ApiError, api } from '@/services/api';
+import { parseDecimal } from '@welyvra/core';
+import { parseRecords } from '@/lib/csv';
+import { SAC_DECIMALS, TESTNET_NATIVE_SAC } from '@/lib/format';
+import { API_KEY_COOKIE, ApiError, type Customer, type List, api } from '@/services/api';
 
 export async function login(formData: FormData) {
   const key = String(formData.get('apiKey') ?? '').trim();
@@ -139,4 +142,70 @@ export async function issueDepositAddress(_: ActionState, form: FormData): Promi
     'Deposit address ready',
     ['/customers', '/deposit-addresses'],
   );
+}
+
+export type ImportState = {
+  error?: string;
+  rowErrors?: { line: number; message: string }[];
+  result?: { created: number; duplicates: number; conflicts: string[]; reconciled: boolean };
+};
+
+/** CSV of internal records -> POST /v1/internal-records. Parsed again here: the browser preview is only a preview. */
+export async function importRecords(_: ImportState, form: FormData): Promise<ImportState> {
+  const text = String(form.get('csv') ?? '');
+  if (!text.trim()) return { error: 'Choose a CSV file first.' };
+  if (text.length > 1_000_000) return { error: 'The file is larger than 1 MB.' };
+  const customers = await api<List<Customer>>('/v1/customers?limit=100');
+  const byRef = new Map<string, string>();
+  for (const c of customers.data) {
+    byRef.set(c.external_ref, c.id);
+    byRef.set(c.id, c.id);
+  }
+  const parsed = parseRecords(text, byRef);
+  if (parsed.errors.length) return { rowErrors: parsed.errors };
+  if (parsed.records.length === 0) return { error: 'The file has no records.' };
+  try {
+    const result = await api<{ created: number; duplicates: number; conflicts: string[] }>(
+      '/v1/internal-records',
+      { method: 'POST', body: { records: parsed.records } },
+    );
+    const reconcile = form.get('reconcile') === 'on';
+    if (reconcile) await api('/v1/reconciliation-runs', { method: 'POST' });
+    for (const p of ['/', '/reconciliation', '/cases']) revalidatePath(p);
+    return { result: { ...result, reconciled: reconcile } };
+  } catch (e) {
+    if (e instanceof ApiError) return { error: e.message };
+    throw e;
+  }
+}
+
+/** Manual adjustment (FR-12). The idempotency key comes from the form so a double submit posts once. */
+export async function postAdjustment(_: ActionState, form: FormData): Promise<ActionState> {
+  const caseId = String(form.get('caseId') ?? '');
+  let units: bigint;
+  try {
+    units = parseDecimal(String(form.get('amount') ?? ''), SAC_DECIMALS);
+  } catch {
+    return { error: 'Enter an amount with up to 7 decimals.' };
+  }
+  if (units <= 0n) return { error: 'Enter an amount greater than zero.' };
+  const signed = form.get('direction') === 'debit' ? -units : units;
+  const result = await run(
+    () =>
+      api('/v1/adjustments', {
+        method: 'POST',
+        body: {
+          idempotency_key: String(form.get('idempotencyKey') ?? ''),
+          customer_id: String(form.get('customerId') ?? ''),
+          token_contract: String(form.get('asset') || TESTNET_NATIVE_SAC),
+          amount: signed.toString(),
+          reason: String(form.get('reason') ?? ''),
+          ...(/^[0-9a-f-]{36}$/.test(caseId) ? { case_id: caseId } : {}),
+        },
+      }),
+    'Adjustment recorded',
+    ['/', '/cases', '/audit'],
+  );
+  if (result.ok && /^[0-9a-f-]{36}$/.test(caseId)) redirect(`/cases/${caseId}?updated=adjusted`);
+  return result;
 }

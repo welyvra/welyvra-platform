@@ -64,3 +64,27 @@ export interface RunResult {
   internal_record_id: string | null;
   detail: string | null;
 }
+export interface Metrics {
+  days: {
+    date: string;
+    deposits: number;
+    attributed: number;
+    volume: { token_contract: string; amount: string }[];
+  }[];
+  deposits: { attributed: number; unattributed: number };
+  open_cases: { kind: string; count: number }[];
+  top_customers: {
+    customer_id: string;
+    token_contract: string;
+    amount: string;
+    deposits: number;
+  }[];
+}
+export interface Adjustment {
+  id: string;
+  customer_id: string;
+  token_contract: string;
+  amount: string;
+  reason: string | null;
+  created_at: string;
+}
