@@ -141,6 +141,95 @@ describe('end-to-end through the API with real testnet events', () => {
   });
 });
 
+describe('dashboard metrics', () => {
+  it('aggregates every deposit of the tenant, per UTC day', async () => {
+    const res = await call(keys['A:viewer']!, 'GET', '/v1/metrics/overview?days=90');
+    expect(res.statusCode).toBe(200);
+    const m = res.json();
+    expect(m.days).toHaveLength(90);
+    expect(m.days.at(-1).date).toBe(new Date().toISOString().slice(0, 10));
+    expect(m.deposits).toEqual({ attributed: 2, unattributed: 4 });
+    const [row] = await t.sql<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM deposits d JOIN chain_events ce ON ce.id = d.chain_event_id
+      WHERE d.org_id = ${orgA}
+        AND ce.ledger_closed_at >= ((now() AT TIME ZONE 'UTC')::date - 89) AT TIME ZONE 'UTC'`;
+    const perDay = m.days.reduce((s: number, d: { deposits: number }) => s + d.deposits, 0);
+    expect(perDay).toBe(row?.n);
+    for (const d of m.days) for (const v of d.volume) expect(typeof v.amount).toBe('string');
+    expect(m.top_customers.every((c: { amount: string }) => /^\d+$/.test(c.amount))).toBe(true);
+    expect(
+      m.open_cases.reduce((s: number, c: { count: number }) => s + c.count, 0),
+    ).toBeGreaterThan(0);
+  });
+
+  it('shows another organization nothing and validates the window', async () => {
+    const b = (await call(keys['B:viewer']!, 'GET', '/v1/metrics/overview')).json();
+    expect(b.deposits).toEqual({ attributed: 0, unattributed: 0 });
+    expect(b.days).toHaveLength(14);
+    expect(b.top_customers).toEqual([]);
+    expect((await call(keys['A:viewer']!, 'GET', '/v1/metrics/overview?days=0')).statusCode).toBe(
+      400,
+    );
+    expect((await call(keys['A:viewer']!, 'GET', '/v1/metrics/overview?days=91')).statusCode).toBe(
+      400,
+    );
+  });
+});
+
+describe('manual adjustments', () => {
+  const body = (customer: string, extra: Record<string, unknown> = {}) => ({
+    idempotency_key: 'api-adj-0001',
+    customer_id: customer,
+    token_contract: fixture.accounts.nativeSac,
+    amount: '-1',
+    reason: 'internal record was 1 stroop high',
+    ...extra,
+  });
+  const alice = async () =>
+    (await call(keys['A:viewer']!, 'GET', '/v1/customers')).json().data[0].id as string;
+
+  it('creates once, replays with 200 and keeps the ledger balanced', async () => {
+    const op = keys['A:operator']!;
+    const id = await alice();
+    const first = await call(op, 'POST', '/v1/adjustments', body(id));
+    expect(first.statusCode).toBe(201);
+    const again = await call(op, 'POST', '/v1/adjustments', body(id));
+    expect(again.statusCode).toBe(200);
+    expect(again.json()).toEqual({ id: first.json().id, created: false });
+    const changed = await call(op, 'POST', '/v1/adjustments', body(id, { amount: '-2' }));
+    expect(changed.statusCode).toBe(409);
+    const list = (await call(keys['A:viewer']!, 'GET', '/v1/adjustments')).json().data;
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ customer_id: id, amount: '-1' });
+    const balances = (await call(keys['A:viewer']!, 'GET', '/v1/ledger/balances')).json().data;
+    expect(balances.reduce((s: bigint, b: { amount: string }) => s + BigInt(b.amount), 0n)).toBe(
+      0n,
+    );
+  });
+
+  it('rejects zero, viewers and other tenants', async () => {
+    const id = await alice();
+    const zero = await call(
+      keys['A:operator']!,
+      'POST',
+      '/v1/adjustments',
+      body(id, { amount: '0', idempotency_key: 'api-adj-zero' }),
+    );
+    expect(zero.statusCode).toBe(400);
+    expect((await call(keys['A:viewer']!, 'POST', '/v1/adjustments', body(id))).statusCode).toBe(
+      403,
+    );
+    const foreign = await call(
+      keys['B:operator']!,
+      'POST',
+      '/v1/adjustments',
+      body(id, { idempotency_key: 'api-adj-b' }),
+    );
+    expect(foreign.statusCode).toBe(404);
+    expect((await call(keys['B:viewer']!, 'GET', '/v1/adjustments')).json().data).toEqual([]);
+  });
+});
+
 describe('deposit addresses', () => {
   const issue = (key: string, customerId: string, accountId: string) =>
     call(key, 'POST', `/v1/customers/${customerId}/deposit-addresses`, {
@@ -252,6 +341,8 @@ describe('roles', () => {
       '/v1/ledger/balances',
       '/v1/audit-log',
       '/v1/sync-status',
+      '/v1/metrics/overview',
+      '/v1/adjustments',
     ]) {
       expect((await call(keys['A:viewer']!, 'GET', url)).statusCode).toBe(200);
     }

@@ -5,6 +5,11 @@ export const amount = {
   pattern: '^[1-9][0-9]{0,38}$',
   description: 'Integer amount in the asset smallest unit',
 } as const;
+export const signedAmount = {
+  type: 'string',
+  pattern: '^-?[1-9][0-9]{0,38}$',
+  description: 'Non-zero signed integer amount in the asset smallest unit',
+} as const;
 export const stellarAddress = { type: 'string', pattern: '^[GC][A-Z2-7]{55}$' } as const;
 export const txHash = { type: 'string', pattern: '^[0-9a-f]{64}$' } as const;
 export const reason = { type: 'string', minLength: 1, maxLength: 2000 } as const;
