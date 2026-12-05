@@ -1,14 +1,20 @@
 import Link from 'next/link';
 import { RunReconciliationButton } from '@/components/Forms';
+import { LiveFeed } from '@/components/LiveFeed';
 import { MoneyFlow } from '@/components/MoneyFlow';
+import { StackedBars } from '@/components/charts/StackedBars';
+import { AttributionMeter, RankedBars } from '@/components/charts/Ranked';
+import { Card } from '@/components/ui/Card';
+import { CHART, dayLabel } from '@/lib/chart';
 import { Badge, statusVariant } from '@/components/ui/Badge';
 import { byPriority, caseDepositId } from '@/lib/cases';
-import { CASE_LABELS, displayAmount, formatDate, humanizeDetail } from '@/lib/format';
+import { CASE_LABELS, assetLabel, displayAmount, formatDate, humanizeDetail } from '@/lib/format';
 import {
   type Case,
   type Customer,
   type Deposit,
   type List,
+  type Metrics,
   type Run,
   type SyncStatus,
   api,
@@ -18,15 +24,24 @@ import { getTranslations } from '@/services/locale';
 export const dynamic = 'force-dynamic';
 const LIMIT = 100;
 
-export default async function Overview() {
+const RANGES = [14, 30, 90] as const;
+
+export default async function Overview({
+  searchParams,
+}: {
+  searchParams: Promise<{ days?: string }>;
+}) {
   const { locale, t, tv } = await getTranslations();
-  const [deposits, unattributed, cases, runs, sync, customers] = await Promise.all([
+  const requested = Number((await searchParams).days);
+  const days = RANGES.find((r) => r === requested) ?? 14;
+  const [deposits, unattributed, cases, runs, sync, customers, metrics] = await Promise.all([
     api<List<Deposit>>(`/v1/deposits?limit=${LIMIT}`),
     api<List<Deposit>>(`/v1/deposits?status=unattributed&limit=${LIMIT}`),
     api<List<Case>>(`/v1/cases?status=open&limit=${LIMIT}`),
     api<List<Run>>('/v1/reconciliation-runs?limit=1'),
     api<List<SyncStatus>>('/v1/sync-status'),
     api<List<Customer>>(`/v1/customers?limit=${LIMIT}`),
+    api<Metrics>(`/v1/metrics/overview?days=${days}`),
   ]);
   const names = new Map(customers.data.map((c) => [c.id, c.name ?? c.external_ref]));
   const amounts = new Map(deposits.data.map((d) => [d.id, displayAmount(d.amount)]));
@@ -68,6 +83,90 @@ export default async function Overview() {
       <section aria-label={t('How deposits reach their owners')} className="mb-12">
         <MoneyFlow deposits={deposits.data} names={names} unattributed={waitingLabel} />
       </section>
+
+      <nav aria-label={t('Time range')} className="mb-3 flex gap-1 text-xs">
+        {RANGES.map((r) => (
+          <Link
+            key={r}
+            href={r === 14 ? '/' : `/?days=${r}`}
+            aria-current={r === days ? 'true' : undefined}
+            scroll={false}
+            className={
+              r === days
+                ? 'rounded-md bg-slate px-2.5 py-1 font-medium text-white'
+                : 'rounded-md px-2.5 py-1 text-muted transition-colors hover:text-white'
+            }
+          >
+            {t('{days} days', { days: r })}
+          </Link>
+        ))}
+      </nav>
+      <section aria-label={t('Insights')} className="mb-12 grid gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <StackedBars
+            title={t('Deposits per day, last {days} days', { days })}
+            tableLabel={t('Show as table')}
+            emptyLabel={t('No deposits in the last {days} days.', { days })}
+            series={[
+              { key: 'attributed', label: tv('attributed'), color: CHART.attributed },
+              { key: 'unattributed', label: tv('unattributed'), color: CHART.unattributed },
+            ]}
+            points={metrics.days.map((d) => ({
+              key: d.date,
+              label: dayLabel(d.date, locale),
+              values: { attributed: d.attributed, unattributed: d.deposits - d.attributed },
+              notes: d.volume.map(
+                (v) => `${displayAmount(v.amount)} ${assetLabel(v.token_contract)}`,
+              ),
+            }))}
+          />
+        </Card>
+        <Card>
+          <AttributionMeter
+            attributed={metrics.deposits.attributed}
+            unattributed={metrics.deposits.unattributed}
+            labels={{
+              title: t('Deposits with an owner'),
+              attributed: tv('attributed'),
+              unattributed: tv('unattributed'),
+              empty: t('No deposits yet.'),
+            }}
+          />
+        </Card>
+        <Card>
+          <RankedBars
+            title={t('Open cases by kind')}
+            emptyLabel={t('No open cases.')}
+            rows={metrics.open_cases.map((c) => ({
+              key: c.kind,
+              label: tv(CASE_LABELS[c.kind] ?? c.kind),
+              value: c.count,
+              href: '/cases?status=open',
+            }))}
+          />
+        </Card>
+        <Card className="lg:col-span-2">
+          <RankedBars
+            title={t('Top customers by volume')}
+            emptyLabel={t('No attributed deposits yet.')}
+            rows={metrics.top_customers.map((c) => ({
+              key: c.customer_id + c.token_contract,
+              label: `${names.get(c.customer_id) ?? c.customer_id} · ${c.deposits === 1 ? t('1 deposit') : t('{count} deposits', { count: c.deposits })}`,
+              // Bar length compares magnitudes; the exact integer amount is printed beside it.
+              value: Number(BigInt(c.amount) / 10_000n),
+              display: `${displayAmount(c.amount)} ${assetLabel(c.token_contract)}`,
+              href: '/customers',
+            }))}
+          />
+        </Card>
+      </section>
+
+      <div className="mb-12">
+        <LiveFeed
+          initial={{ deposits: deposits.data.slice(0, 8), sync: sync.data }}
+          names={Object.fromEntries(names)}
+        />
+      </div>
 
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[3fr_2fr]">
         <section>
