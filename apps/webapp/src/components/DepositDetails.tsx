@@ -102,14 +102,12 @@ export async function DepositDetails({
         ).map(
           ([label, value]) =>
             value && (
-              <div key={label} className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <dt className="text-muted">{t(label)}</dt>
-                  <dd>
-                    <Mono title={value}>{shortAddress(value, 10)}</Mono>
-                  </dd>
-                </div>
-                <CopyButton value={value} />
+              <div key={label}>
+                <dt className="text-muted">{t(label)}</dt>
+                <dd className="flex items-center justify-between gap-3">
+                  <Mono title={value}>{shortAddress(value, 10)}</Mono>
+                  <CopyButton value={value} />
+                </dd>
               </div>
             ),
         )}
