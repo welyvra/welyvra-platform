@@ -13,7 +13,13 @@ export async function Table({
 }) {
   const { t } = await getTranslations();
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-2">
+    // Focusable and named so keyboard users can scroll it sideways on narrow screens.
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label={t(caption)}
+      className="overflow-x-auto rounded-xl border border-slate-2"
+    >
       <table className="w-full min-w-[640px] text-left text-sm">
         <caption className="sr-only">{t(caption)}</caption>
         <thead className="bg-panel text-xs text-muted">

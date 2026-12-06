@@ -23,12 +23,18 @@ export function LiveFeed({ initial, names }: { initial: Feed; names: Record<stri
   const [paused, setPaused] = useState(false);
   const [offline, setOffline] = useState(false);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
+  const [announcement, setAnnouncement] = useState('');
   const known = useRef(new Set(initial.deposits.map((d) => d.id)));
+  const namesRef = useRef(names);
+  namesRef.current = names;
+  const tRef = useRef({ t, tv });
+  tRef.current = { t, tv };
 
   useEffect(() => {
     if (paused) return;
     let stop = false;
     async function tick() {
+      const { t, tv } = tRef.current;
       if (document.visibilityState !== 'visible') return;
       try {
         const res = await fetch('/api/live', { cache: 'no-store' });
@@ -41,6 +47,19 @@ export function LiveFeed({ initial, names }: { initial: Feed; names: Record<stri
         setOffline(false);
         if (added.length) {
           setFresh(new Set(added));
+          const first = next.deposits.find((d) => d.id === added[0]);
+          if (first)
+            setAnnouncement(
+              added.length === 1
+                ? t('New deposit: {amount} {asset}, {owner}', {
+                    amount: displayAmount(first.amount),
+                    asset: assetLabel(first.token_contract),
+                    owner: first.customer_id
+                      ? (namesRef.current[first.customer_id] ?? t('Customer'))
+                      : tv('unattributed'),
+                  })
+                : t('{count} new deposits', { count: added.length }),
+            );
           router.refresh();
         }
       } catch {
@@ -60,6 +79,10 @@ export function LiveFeed({ initial, names }: { initial: Feed; names: Record<stri
 
   return (
     <section aria-labelledby="live-title">
+      {/* Only new deposits are announced, once, in one short sentence. */}
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="live-title" className="flex items-center gap-2 font-display text-xl font-semibold">
           <span className="relative flex h-2.5 w-2.5" aria-hidden>
@@ -100,7 +123,7 @@ export function LiveFeed({ initial, names }: { initial: Feed; names: Record<stri
           {t('Waiting for the first deposit. Send a testnet payment to a deposit address.')}
         </p>
       ) : (
-        <ul className="mt-3 divide-y divide-slate-2 border-y border-slate-2" aria-live="polite">
+        <ul className="mt-3 divide-y divide-slate-2 border-y border-slate-2">
           {feed.deposits.map((d) => {
             const isNew = fresh.has(d.id);
             const owner = d.customer_id ? (names[d.customer_id] ?? t('Customer')) : null;

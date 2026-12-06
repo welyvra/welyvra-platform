@@ -33,6 +33,7 @@
   --animate-snap-right: snap-right 350ms var(--ease-settle) both;
   --animate-snap-left: snap-left 350ms var(--ease-settle) both;
   --animate-fill: fill-x 500ms var(--ease-settle) both;
+  --animate-grow: grow-y 500ms var(--ease-settle) both;
 
   @keyframes page-in {
     from {
@@ -95,6 +96,11 @@
     from {
       opacity: 0.2;
       transform: translateX(28px);
+    }
+  }
+  @keyframes grow-y {
+    from {
+      transform: scaleY(0);
     }
   }
   @keyframes fill-x {
