@@ -187,7 +187,9 @@ test('the header switches the language, keeps the page and remembers the choice'
 test('the overview charts every deposit, with a table view and a live feed', async ({ page }) => {
   await login(page);
   const insights = page.getByRole('region', { name: 'Insights' });
-  await expect(insights.getByText('Deposits per day, last 14 days')).toBeVisible();
+  await expect(
+    insights.locator('figcaption').getByText('Deposits per day, last 14 days'),
+  ).toBeVisible();
   await expect(insights.getByText('Deposits with an owner')).toBeVisible();
   // Aggregated over all deposits by the API, not over the page that was loaded.
   await expect(
@@ -197,7 +199,9 @@ test('the overview charts every deposit, with a table view and a live feed', asy
   await expect(insights.locator('details tbody tr')).toHaveCount(14);
   await page.getByRole('link', { name: '90 days' }).click();
   await expect(page).toHaveURL(/\/\?days=90$/);
-  await expect(insights.getByText('Deposits per day, last 90 days')).toBeVisible();
+  await expect(
+    insights.locator('figcaption').getByText('Deposits per day, last 90 days'),
+  ).toBeVisible();
   await expect(insights.getByText('Top customers by volume')).toBeVisible();
   await expect(insights.getByText('Alice Mora')).toBeVisible();
 

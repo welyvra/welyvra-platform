@@ -2,7 +2,7 @@
 import { X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useTranslations } from '@/components/LocaleProvider';
 
 /** Non-modal details panel. Its state lives in the URL, so it can be shared and works with Back. */
@@ -18,6 +18,7 @@ export function SidePanel({
   const { t } = useTranslations();
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
+  const headingId = useId();
   useEffect(() => {
     heading.current?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -27,10 +28,14 @@ export function SidePanel({
     return () => window.removeEventListener('keydown', onKey);
   }, [closeHref, router]);
   return (
-    <aside className="fixed inset-y-0 right-0 z-20 w-full max-w-md animate-panel overflow-y-auto border-l border-slate-2 bg-panel p-6 shadow-[-24px_0_48px_rgb(4_6_14/0.5)]">
+    <aside
+      aria-labelledby={headingId}
+      className="fixed inset-y-0 right-0 z-20 w-full max-w-md animate-panel overflow-y-auto border-l border-slate-2 bg-panel p-6 shadow-[-24px_0_48px_rgb(4_6_14/0.5)]"
+    >
       <div className="mb-6 flex items-start justify-between gap-4">
         <h2
           ref={heading}
+          id={headingId}
           tabIndex={-1}
           className="font-display text-2xl font-semibold tabular-nums outline-none"
         >

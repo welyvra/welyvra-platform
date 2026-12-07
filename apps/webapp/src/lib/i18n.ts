@@ -270,6 +270,8 @@ const es = {
     'Esperando el primer depósito. Envía un pago de testnet a una dirección de depósito.',
   'no memo': 'sin memo',
   new: 'nuevo',
+  'New deposit: {amount} {asset}, {owner}': 'Depósito nuevo: {amount} {asset}, {owner}',
+  '{count} new deposits': '{count} depósitos nuevos',
   'Import internal records': 'Importar registros internos',
   'Upload what your system says was paid. Records are idempotent by external_id: sending a file twice changes nothing.':
     'Sube lo que tu sistema dice que se pagó. Los registros son idempotentes por external_id: enviar el archivo dos veces no cambia nada.',
